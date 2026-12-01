@@ -26,13 +26,11 @@ export function loadConfig(env = process.env) {
     migrateOnStart: env.MIGRATE_ON_START === undefined ? true : bool(env.MIGRATE_ON_START),
     devLogin: bool(env.DEV_LOGIN),
     moderationWebhookUrl: env.MODERATION_WEBHOOK_URL || '',
-    roleRefreshMinutes: Number(env.ROLE_REFRESH_MINUTES || 360),
     discord: {
       clientId: env.DISCORD_CLIENT_ID || '',
       clientSecret: env.DISCORD_CLIENT_SECRET || '',
       redirectUri: env.DISCORD_REDIRECT_URI || '',
       guildId: env.DISCORD_GUILD_ID || '',
-      botToken: env.DISCORD_BOT_TOKEN || '',
       roles: {
         member: list(env.DISCORD_ROLE_MEMBER),
         moderator: list(env.DISCORD_ROLE_MODERATOR),

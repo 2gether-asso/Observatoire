@@ -34,12 +34,6 @@ export function createDiscord(cfg, fetchImpl = globalThis.fetch) {
       return call(`${API}/users/@me/guilds/${cfg.guildId}/member`, { headers: { Authorization: `Bearer ${accessToken}` } });
     },
 
-    // Avec le jeton du bot : sert au rafraîchissement périodique des rôles, sans l'utilisateur.
-    memberWithBot(discordId) {
-      if (!cfg.botToken) return Promise.resolve(undefined);
-      return call(`${API}/guilds/${cfg.guildId}/members/${discordId}`, { headers: { Authorization: `Bot ${cfg.botToken}` } });
-    },
-
     tierFromRoles(roles = []) {
       const has = (ids) => ids.some((id) => roles.includes(id));
       if (has(cfg.roles.admin)) return 'admin';

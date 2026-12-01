@@ -17,7 +17,7 @@ Les cases se cochent directement sur GitHub.
 |---|---|
 | Interface des six modules, ambiance, accessibilité | ✅ terminée et validée |
 | Charte et politique de données | ✅ rédigée (des passages restent à compléter, voir l'étape B) |
-| Connexion Discord, contrôle et rafraîchissement des rôles | ✅ fait et testé |
+| Connexion Discord, contrôle des rôles à chaque connexion | ✅ fait et testé |
 | Base de données (schéma complet des six modules) | ✅ faite |
 | Le Ciel, la météo et les signalements | ✅ branchés sur l'API |
 | Carnet du ciel (année en couleurs, rappels souvenir / progression), qui remplace les Capsules | ✅ branché sur l'API et testé |
@@ -128,7 +128,7 @@ La charte est dans [`frontend/assets/js/views/charter.js`](../frontend/assets/js
 Le détail pas à pas est dans le [README](../README.md#configurer-discord).
 
 - [ ] Créer l'application Discord. Déclarer les URL de redirection (production, préproduction, `http://localhost:8080/`).
-- [ ] Créer le bot et l'inviter sans aucune permission. Il sert seulement à revérifier les rôles.
+- [ ] Pas de bot à créer : seuls l'application OAuth2 et le webhook sont nécessaires.
 - [ ] Créer ou identifier les rôles **Membre vérifié**, **Modération** et **Administration**, et définir qui les attribue et selon quels critères.
 - [ ] Créer un salon privé de l'équipe et son webhook.
 - [ ] Reporter tous les identifiants dans `.env` et le *Client ID* dans `config.js`.

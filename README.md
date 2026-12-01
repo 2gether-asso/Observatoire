@@ -15,7 +15,7 @@ Plateforme web asynchrone, poétique et anonyme réservée aux membres vérifié
 | Étape | État |
 |---|---|
 | 0. Maquette validée, charte, interface des six modules | ✅ |
-| 1. Socle Docker + Auth Discord (OAuth2, contrôle et rafraîchissement des rôles, schéma SQL complet) | ✅ |
+| 1. Socle Docker + Auth Discord (OAuth2, contrôle des rôles à chaque connexion, schéma SQL complet) | ✅ |
 | 2. Observatoire & Météo (endpoints du Ciel branchés sur le front) | ✅ |
 | 3. Carnet du ciel (remplace les Capsules) : historique privé des étoiles, année en couleurs, rappels souvenir / progression | ✅ |
 | 3 bis. Apothicairerie | à faire |
@@ -47,7 +47,7 @@ cd api && npm install && npm test
 
 1. Sur <https://discord.com/developers/applications>, créer une application.
 2. **OAuth2** : ajouter l'URL de redirection `https://observatoire.2gether-asso.fr/` (et `http://localhost:8080/` pour le développement). Reporter le *Client ID* dans `frontend/assets/js/config.js` (`DISCORD_CLIENT_ID`), et le *Client ID* + *Client Secret* dans `.env`.
-3. **Bot** : créer le bot et l'inviter sur le serveur sans aucune permission. Son jeton (`DISCORD_BOT_TOKEN`) sert uniquement à revérifier les rôles toutes les 6 heures, pour fermer l'accès dès qu'un rôle est retiré.
+3. **Pas de bot** : les rôles sont vérifiés à chaque connexion. Un rôle retiré sur Discord ferme l'accès au plus tard à la fin de la session (`SESSION_HOURS`, 12 h par défaut). Pour exclure quelqu'un immédiatement, il faut le suspendre depuis la plateforme.
 4. Activer le mode développeur de Discord, puis copier l'identifiant du serveur (`DISCORD_GUILD_ID`) et ceux des rôles Membre vérifié, Modération et Administration (`DISCORD_ROLE_*`).
 5. Créer un webhook dans un salon privé de l'équipe (`MODERATION_WEBHOOK_URL`). Il ne reçoit jamais d'identité, seulement le type d'événement et un court extrait.
 

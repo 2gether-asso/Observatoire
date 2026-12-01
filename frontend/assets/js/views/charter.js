@@ -16,7 +16,7 @@ window.CHARTER = {
       id: 'acces',
       title: 'Qui peut entrer',
       html: `
-        <p>L'accès est réservé aux membres du serveur Discord de l'association qui ont le rôle <strong>Membre Vérifié</strong>, et âgés d'au moins 18 ans. Ce rôle est vérifié à chaque connexion et régulièrement ensuite : s'il est retiré, l'accès se referme automatiquement.</p>
+        <p>L'accès est réservé aux membres du serveur Discord de l'association qui ont le rôle <strong>Membre Vérifié</strong>, et âgés d'au moins 18 ans. Ce rôle est vérifié à chaque connexion, et une session dure au plus 12 heures : s'il est retiré, l'accès se referme automatiquement à la connexion suivante.</p>
         <p>Ton compte est personnel. Ne le prête pas, et ne partage pas ta session.</p>`,
     },
     {

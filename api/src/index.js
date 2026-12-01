@@ -14,7 +14,7 @@ if (config.migrateOnStart) await migrate(db);
 const discord = createDiscord(config.discord);
 const webhook = createWebhook(config.moderationWebhookUrl);
 const app = await buildApp({ config, db, discord, webhook, logger: { level: config.isProd ? 'info' : 'debug' } });
-const jobs = createJobs({ db, discord, config, log: app.log });
+const jobs = createJobs({ db, log: app.log });
 
 if (config.devLogin) app.log.warn('DEV_LOGIN actif : connexion sans Discord autorisée (développement uniquement).');
 await app.listen({ port: config.port, host: config.host });

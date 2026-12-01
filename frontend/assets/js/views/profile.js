@@ -22,7 +22,7 @@ window.ProfileView = {
         <section class="panel glass">
           <h2 class="panel-title">${icon('shield')} Ton accès</h2>
           <p>${{ admin: 'Membre vérifié·e · administration', moderator: 'Membre vérifié·e · équipe de modération' }[me.role_tier] || 'Membre vérifié·e'}</p>
-          <p class="muted small">Ton rôle Discord est vérifié à chaque connexion. S'il est retiré, l'accès se referme automatiquement.</p>
+          <p class="muted small">Ton rôle Discord est vérifié à chaque connexion (une session dure au plus 12 heures). S'il est retiré, l'accès se referme à la connexion suivante.</p>
           ${['moderator', 'admin'].includes(me.role_tier) ? `<a class="btn btn-sm" href="#/moderation">Ouvrir l'espace de modération</a>` : ''}
         </section>
 

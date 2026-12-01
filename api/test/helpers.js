@@ -24,7 +24,7 @@ export function testConfig(overrides = {}) {
     CORS_ORIGINS: 'http://localhost:8080',
     DEV_LOGIN: 'true',
     DISCORD_CLIENT_ID: 'cid', DISCORD_CLIENT_SECRET: 'secret', DISCORD_REDIRECT_URI: 'http://localhost:8080/',
-    DISCORD_GUILD_ID: 'guild', DISCORD_BOT_TOKEN: 'bot',
+    DISCORD_GUILD_ID: 'guild',
     DISCORD_ROLE_MEMBER: ROLES.member, DISCORD_ROLE_MODERATOR: ROLES.moderator, DISCORD_ROLE_ADMIN: ROLES.admin,
     ...overrides,
   });
@@ -42,11 +42,6 @@ export function fakeDiscord(config, members = {}) {
     const auth = init.headers?.Authorization || '';
     if (auth.startsWith('Bearer tok-')) {
       const m = members[auth.slice('Bearer tok-'.length)];
-      return m ? json(200, m) : json(404, {});
-    }
-    if (auth.startsWith('Bot ')) {
-      const id = url.split('/').pop();
-      const m = Object.values(members).find((x) => x && x.user.id === id);
       return m ? json(200, m) : json(404, {});
     }
     return json(500, {});

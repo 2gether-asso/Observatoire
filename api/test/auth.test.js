@@ -62,21 +62,6 @@ test('session : sans cookie → 401 ; rôle retiré ou bannissement → effet im
   } finally { await close(); }
 });
 
-test('rafraîchissement périodique des rôles via le bot', async () => {
-  const members = { 'code-alice': member('111', 'alice', [ROLES.member]) };
-  const { app, db, config, discord, close } = await setup({ members });
-  try {
-    await app.inject({ method: 'POST', url: '/api/auth/discord', payload: { code: 'code-alice' } });
-    members['code-alice'].roles = []; // rôle retiré sur Discord
-    await db.query(`UPDATE users SET roles_checked_at = now() - interval '1 day'`);
-    const { createJobs } = await import('../src/jobs.js');
-    const n = await createJobs({ db, discord, config, log: {} }).refreshRoles();
-    assert.equal(n, 1);
-    const { rows } = await db.query('SELECT role_tier FROM users');
-    assert.equal(rows[0].role_tier, 'guest');
-  } finally { await close(); }
-});
-
 test('charte : contenus bloqués (428) tant que la version courante n\'est pas acceptée', async () => {
   const { app, close } = await setup();
   try {
