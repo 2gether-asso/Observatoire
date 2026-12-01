@@ -4,7 +4,7 @@
 #   Production (avec Caddy/HTTPS) :  docker compose --profile prod up -d --build
 #   Environnement isolé :            docker compose -p observatoire-preprod --env-file .env.preprod up -d
 #
-# Le front-end n'est pas ici : il est publié sur GitHub Pages (voir .github/workflows/pages.yml).
+# Le front-end n'est pas ici : il est publié sur GitHub Pages (pages.yml) ou servi par l'image ghcr.io/2gether-asso/observatoire-frontend.
 
 name: observatoire
 
