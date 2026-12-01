@@ -1,0 +1,9 @@
+# Reverse proxy HTTPS (certificat Let's Encrypt automatique) devant l'API.
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy api:3000
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}

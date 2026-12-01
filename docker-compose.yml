@@ -1,0 +1,81 @@
+# L'Observatoire — API + PostgreSQL + sauvegardes (+ reverse proxy HTTPS avec le profil « prod »).
+#
+#   Développement / préproduction :  docker compose up -d --build
+#   Production (avec Caddy/HTTPS) :  docker compose --profile prod up -d --build
+#   Environnement isolé :            docker compose -p observatoire-preprod --env-file .env.preprod up -d
+#
+# Le front-end n'est pas ici : il est publié sur GitHub Pages (voir .github/workflows/pages.yml).
+
+name: observatoire
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-observatoire}
+      POSTGRES_USER: ${POSTGRES_USER:-observatoire}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit être défini dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-observatoire}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-observatoire}
+    depends_on:
+      db:
+        condition: service_healthy
+    # Exposé uniquement sur la machine : en production, seul Caddy est joignable depuis Internet.
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    networks: [internal]
+
+  backup:
+    build: ./ops/backup
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-observatoire}
+      PGUSER: ${POSTGRES_USER:-observatoire}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?BACKUP_PASSPHRASE doit être défini dans .env}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: [prod]
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-api.observatoire.2gether-asso.fr}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+    networks: [internal]
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
