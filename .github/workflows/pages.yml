@@ -13,9 +13,10 @@ permissions:
   pages: write
   id-token: write
 
+# Un seul déploiement à la fois, sans interrompre celui en cours.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -26,6 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Cache-busting (version du commit sur les JS/CSS)
+        # GitHub Pages sert tout avec max-age=600 : sans cela, un navigateur peut
+        # combiner le nouvel HTML avec un ancien JS pendant 10 minutes.
+        run: |
+          V="${GITHUB_SHA::7}"
+          sed -i -E "s#(src|href)=\"(assets/(js|css)/[^\"?]+\.(js|css))\"#\1=\"\2?v=$V\"#g" frontend/index.html
+          grep -c "?v=$V" frontend/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend
