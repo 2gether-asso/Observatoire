@@ -74,3 +74,11 @@ docker compose --profile prod up -d --build   # ajoute Caddy : HTTPS automatique
 
 - Compléter les passages surlignés `[à compléter]` de la charte ([`frontend/assets/js/views/charter.js`](frontend/assets/js/views/charter.js)) : adresse, contact RGPD, hébergeur, âge minimum, durées.
 - Suivre le guide complet : [`docs/MISE-EN-LIGNE.md`](docs/MISE-EN-LIGNE.md).
+
+## Images Docker
+
+Publiées sur GitHub Container Registry par les workflow `docker.yml` (tags `latest`, `sha-<commit>`, `x.y.z`) :
+
+- `ghcr.io/2gether-asso/observatoire-api` (port 3000)
+- `ghcr.io/2gether-asso/observatoire-backup`
+- `ghcr.io/2gether-asso/observatoire-frontend` (nginx, port 8080)

@@ -1,0 +1,86 @@
+# CI : vérifications à chaque push et pull request (aucun déploiement ici).
+#   - tests de l'API (PostgreSQL réel via PGlite, aucun service externe nécessaire)
+#   - syntaxe des JavaScript (API et front-end)
+#   - validité de docker-compose.yml
+#   - les images Docker se construisent (sans publication) et le front-end démarre
+# Aucun linter n'est configuré dans le projet pour l'instant.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (syntaxe + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Syntaxe
+        run: find src test -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: npm test
+
+  frontend:
+    name: Front-end (syntaxe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: find frontend -name '*.js' -print0 | xargs -0 -n1 node --check
+
+  docker:
+    name: Docker (compose + builds)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: docker-compose.yml valide
+        run: cp .env.example .env && POSTGRES_PASSWORD=ci BACKUP_PASSPHRASE=ci docker compose --profile prod config -q
+      - name: Build API
+        uses: docker/build-push-action@v6
+        with:
+          context: api
+          cache-from: type=gha,scope=api
+      - name: Build sauvegarde
+        uses: docker/build-push-action@v6
+        with:
+          context: ops/backup
+          cache-from: type=gha,scope=backup
+      - name: Build front-end
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          load: true
+          tags: observatoire-frontend:ci
+          cache-from: type=gha,scope=frontend
+      - name: Le front-end démarre
+        run: |
+          docker run -d --name front-smoke -p 8080:8080 observatoire-frontend:ci
+          for i in $(seq 1 20); do
+            curl -fsS -o /dev/null http://127.0.0.1:8080/healthz && break
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:8080/index.html
+          curl -fsS -o /dev/null http://127.0.0.1:8080/assets/js/config.js
+          docker logs front-smoke
+          docker rm -f front-smoke
