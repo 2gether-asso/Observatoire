@@ -61,7 +61,7 @@ services:
     profiles: [prod]
     restart: unless-stopped
     environment:
-      API_DOMAIN: ${API_DOMAIN:-api.observatoire.2gether-asso.fr}
+      API_DOMAIN: ${API_DOMAIN:-observatoire-api.2gether-asso.fr}
     ports:
       - "80:80"
       - "443:443"
