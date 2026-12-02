@@ -103,11 +103,11 @@ La charte est dans [`frontend/assets/js/views/charter.js`](../frontend/assets/js
   - `POSTGRES_PASSWORD` ;
   - `BACKUP_PASSPHRASE`.
 - [ ] Ranger ces secrets dans un gestionnaire de mots de passe de l'association, accessible à **deux personnes au moins**.
-- [ ] Lancer `docker compose --profile prod up -d --build` et vérifier `https://api.observatoire.2gether-asso.fr/api/health`.
+- [ ] Lancer `docker compose --profile prod up -d --build` et vérifier `https://observatoire-api.2gether-asso.fr/api/health`.
 
 ### C2. Nom de domaine
 - [ ] `observatoire.2gether-asso.fr` : enregistrement DNS `CNAME` vers le domaine GitHub Pages du dépôt.
-- [ ] `api.observatoire.2gether-asso.fr` : enregistrement DNS `A` vers l'adresse IP du serveur. Caddy obtient ensuite le certificat HTTPS tout seul.
+- [ ] `observatoire-api.2gether-asso.fr` : enregistrement DNS `A` vers l'adresse IP du serveur. Caddy obtient ensuite le certificat HTTPS tout seul.
 
 ### C3. GitHub Pages
 - [ ] *Settings → Pages* : source « GitHub Actions », domaine personnalisé, cocher « Enforce HTTPS ».
