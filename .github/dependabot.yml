@@ -1,0 +1,15 @@
+# Mises à jour de sécurité et de version proposées automatiquement en pull request.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /api
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      fastify: { patterns: ["fastify", "@fastify/*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: docker
+    directories: [/api, /frontend, /ops/backup]
+    schedule: { interval: monthly }

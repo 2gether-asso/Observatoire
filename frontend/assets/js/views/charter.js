@@ -101,7 +101,7 @@ window.CHARTER = {
             <tr><td>Récaps annuels du carnet (privés)</td><td>sans limite de durée tant que ton compte existe, pour suivre ton évolution ; tu peux effacer un récap ou tous à tout moment (un récap effacé n'est jamais recréé sans ton accord), et ils disparaissent avec ton compte</td></tr>
             <tr><td>Questions, réponses, remèdes</td><td>tant que ton compte existe</td></tr>
             <tr><td>Signalements</td><td> 12 mois après leur traitement</td></tr>
-            <tr><td>Journal de modération (levées d'anonymat, suspensions)</td><td> 12 mois </td></tr>
+            <tr><td>Journal de modération (levées d'anonymat, suspensions, effacements de compte)</td><td> 12 mois </td></tr>
             <tr><td>Compte</td><td>jusqu'à ta demande d'effacement, ou après 24 mois sans connexion</td></tr>
             <tr><td>Sauvegardes de sécurité</td><td> 30 jours glissants, chiffrées</td></tr>
           </tbody>
@@ -117,7 +117,7 @@ window.CHARTER = {
         <p>La plateforme utilise un seul cookie, indispensable pour garder ta session ouverte. Il n'y a aucun cookie publicitaire ni de mesure d'audience : aucun consentement n'est donc demandé. Les polices de caractères sont hébergées sur nos propres serveurs, pour qu'aucune donnée ne parte vers un service tiers.</p>
 
         <h3>Tes droits</h3>
-        <p>Tu peux demander à <strong>accéder</strong> à tes données, les <strong>rectifier</strong>, les <strong>effacer</strong>, en <strong>limiter</strong> l'utilisation, t'y <strong>opposer</strong>, ou les <strong>récupérer</strong> dans un format lisible. Le plus simple : le bouton « Demander l'effacement de mes données » dans ton profil, ou un message à l'adresse de contact ci-dessus. Nous répondons dans un délai d'<strong>un mois</strong> au plus.</p>
+        <p>Tu peux demander à <strong>accéder</strong> à tes données, les <strong>rectifier</strong>, les <strong>effacer</strong>, en <strong>limiter</strong> l'utilisation, t'y <strong>opposer</strong>, ou les <strong>récupérer</strong> dans un format lisible. Le plus simple : depuis ton profil, le bouton « Télécharger mes données » te donne immédiatement une copie de tout ce que tu as écrit (format JSON), et le bouton « Demander l'effacement de mes données » transmet ta demande à l'équipe. Pour le reste, écris à l'adresse de contact ci-dessus. Nous répondons dans un délai d'<strong>un mois</strong> au plus.</p>
         <p>Si tu estimes que tes droits ne sont pas respectés, tu peux adresser une réclamation à la <strong>CNIL</strong> (<a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener noreferrer">cnil.fr/plaintes</a>).</p>`,
     },
     {

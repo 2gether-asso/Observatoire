@@ -16,60 +16,62 @@ Les cases se cochent directement sur GitHub.
 | Partie | État |
 |---|---|
 | Interface des six modules, ambiance, accessibilité | ✅ terminée et validée |
-| Charte et politique de données | ✅ rédigée (des passages restent à compléter, voir l'étape B) |
+| Charte et politique de données | ✅ rédigée et complétée ; à faire valider par le bureau (étape B) |
 | Connexion Discord, contrôle des rôles à chaque connexion | ✅ fait et testé |
-| Base de données (schéma complet des six modules) | ✅ faite |
-| Le Ciel, la météo et les signalements | ✅ branchés sur l'API |
-| Carnet du ciel (année en couleurs, rappels souvenir / progression), qui remplace les Capsules | ✅ branché sur l'API et testé |
-| Poste céleste, Échos, Apothicairerie, modération | ⏳ interface prête, API à écrire (page « bientôt » en attendant) |
-| Serveur, nom de domaine, Discord, sauvegardes hors site | ⏳ à mettre en place |
+| Le Ciel, la météo, le Carnet du ciel | ✅ branchés sur l'API et testés |
+| Poste céleste, Mur des Échos, Apothicairerie | ✅ branchés sur l'API et testés |
+| Modération, levée d'anonymat, suspensions, outil RGPD | ✅ branchés sur l'API et testés |
+| Contenu de départ (24 remèdes, 10 questions) | ✅ écrit ; à faire relire par le bureau (A7) |
+| Serveur, nom de domaine, Discord, sauvegardes hors site | ⏳ à mettre en place (étapes C et D) |
+
+Tous les modules ont été testés : 60 tests d'API (sur un vrai PostgreSQL), et un parcours complet dans un navigateur (trois personnes, tous les modules, sans erreur ni violation de la politique de sécurité du contenu).
 
 **Le chemin le plus court vers l'ouverture** : les étapes A (développement) et B (juridique) peuvent avancer en parallèle. Viennent ensuite C (serveur), D (Discord) et E (équipe humaine), puis F (bêta fermée) et G (ouverture).
 
-> On peut aussi ouvrir **en plusieurs fois** : le Ciel et le Carnet sont déjà prêts. Une première ouverture « Observatoire + Carnet » est possible dès que les étapes B à E sont faites. Les autres modules s'allument ensuite un par un, en passant leur valeur à `true` dans `Api.available` ([`frontend/assets/js/api.js`](../frontend/assets/js/api.js)).
+> On peut aussi ouvrir **en plusieurs fois** : tous les modules sont prêts, mais on peut en fermer temporairement un (page « bientôt ») en passant sa valeur à `false` dans `Api.available` ([`frontend/assets/js/api.js`](../frontend/assets/js/api.js)).
 
 ---
 
 ## A. Finir le développement — *Dev*
 
 ### A1. Carnet du ciel — ✅ fait
-Le module Capsules a été retiré et remplacé par le Carnet du ciel : l'historique privé des étoiles, l'année en couleurs, les rappels à un mois, six mois et un an (souvenir et progression), les notes « carnet seulement » et le récap de fin d'année en image. Il reste à :
-- [ ] Inclure le carnet **et les récaps annuels** dans l'export des données d'une personne (outil RGPD, voir A5).
+- [x] Carnet et récaps annuels inclus dans l'export des données (« Télécharger mes données » dans le profil).
 - [ ] Annoncer les récaps le 1er janvier 2027 sur Discord : c'est la première année archivée (2026). Le bouton « Exporter le récap » apparaît ce jour-là.
 - [ ] Mentionner dans l'analyse d'impact (B) que les récaps annuels sont conservés sans limite de durée tant que le compte existe : la personne peut les effacer à tout moment, ils disparaissent avec le compte, et ils ne contiennent aucun mot.
 
-### A2. Apothicairerie
-- [ ] `POST /api/apothecary/remedies` (statut « à relire »), `GET /api/apothecary/draw?need=…` (tirage parmi les remèdes approuvés, hors les siens, les masqués et ceux des personnes bloquées).
-- [ ] Tests de la relecture et du tirage.
+### A2. Apothicairerie — ✅ fait
+- [x] Dépôt « à relire », tirage au hasard parmi les remèdes approuvés, hors les siens, les masqués et ceux des personnes bloquées. Liens limités aux adresses web.
+- [x] Tests : [`api/test/apothecary.test.js`](../api/test/apothecary.test.js).
 
-### A3. Poste céleste (étape 4)
-- [ ] Appariement dans une transaction (`SELECT … FOR UPDATE SKIP LOCKED`) qui exclut les blocages dans les deux sens.
-- [ ] Envoi avec un délai de transit, lecture du texte seulement après l'arrivée, « Clore doucement », « Ne plus être mis·e en relation », quitter la file.
-- [ ] Remplir `closed_at` à la clôture (la purge à 6 mois s'appuie dessus).
-- [ ] Indiquer au front qu'une lettre attend (`Api.notifications`) pour allumer la lueur discrète dans la navigation.
+### A3. Poste céleste — ✅ fait
+- [x] Appariement par thème dans une transaction (verrou par thème + `FOR UPDATE SKIP LOCKED`), qui exclut les blocages dans les deux sens et les comptes suspendus.
+- [x] Envoi avec un délai de transit (`LETTER_TRANSIT_MINUTES`), texte envoyé au navigateur seulement une fois la lettre arrivée et ouverte, « Clore doucement », « Ne plus être mis·e en relation », quitter la file.
+- [x] `closed_at` rempli à la clôture (purge à 6 mois).
+- [x] Lueur discrète dans la navigation quand une lettre attend (vérifiée toutes les 2 minutes).
+- [x] Tests : [`api/test/letters.test.js`](../api/test/letters.test.js).
 
-### A4. Mur des Échos (étape 4)
-- [ ] Questions (relues avant publication), réponses, « Ce mot m'a touché » (une fois par personne, compteur visible uniquement par l'autrice ou l'auteur).
+### A4. Mur des Échos — ✅ fait
+- [x] Questions relues avant publication, réponses anonymes (même nom d'astre pour toutes ses cartes sous une question), « Ce mot m'a touché » une fois par personne, compteur visible uniquement par l'autrice ou l'auteur.
+- [x] Tests : [`api/test/echoes.test.js`](../api/test/echoes.test.js).
 
-### A5. Modération et administration (étape 4)
-- [ ] File de relecture, décisions, traitement des signalements (rôle modération).
-- [ ] Levée d'anonymat, suspension et journal (rôle admin). L'interface existe déjà dans [`moderation.js`](../frontend/assets/js/views/moderation.js) et le journal est déjà protégé en base.
-- [ ] Envoyer chaque levée d'anonymat sur le webhook de l'équipe.
-- [ ] **Outil RGPD** : lister les demandes d'effacement, exporter les données d'une personne en JSON (droit d'accès et de portabilité), supprimer un compte. Il faut 30 jours maximum pour répondre.
+### A5. Modération et administration — ✅ fait
+- [x] File de relecture, décisions, traitement des signalements (rôle modération). L'équipe ne voit qu'une référence opaque par compte.
+- [x] Levée d'anonymat (motif obligatoire), suspension et journal (rôle admin), chaque levée envoyée sur le webhook de l'équipe. La fiche révélée ne montre jamais le texte des lettres.
+- [x] **Outil RGPD** : export JSON en libre-service pour chaque membre (droit d'accès et de portabilité) ; onglet « Effacements RGPD » pour les admins, avec le délai de 30 jours restant ; effacement inscrit au journal.
+- [x] Tests : [`api/test/moderation.test.js`](../api/test/moderation.test.js), [`api/test/rgpd.test.js`](../api/test/rgpd.test.js).
 
-### A6. Finitions techniques
-- [ ] Compléter `DISCORD_CLIENT_ID` dans [`frontend/assets/js/config.js`](../frontend/assets/js/config.js).
-- [ ] Ajouter une politique de sécurité du contenu (CSP) en `<meta>` dans `index.html` : GitHub Pages ne permet pas de la mettre dans les en-têtes HTTP.
-- [ ] Limiter la taille des journaux Docker (`logging: max-size`) dans `docker-compose.yml`.
-- [ ] Activer Dependabot sur le dépôt et faire tourner `npm audit` dans le workflow de l'API.
-- [ ] Faire une revue de sécurité complète du code avant l'ouverture.
+### A6. Finitions techniques — ✅ fait
+- [x] `DISCORD_CLIENT_ID` renseigné dans [`frontend/assets/js/config.js`](../frontend/assets/js/config.js).
+- [x] Politique de sécurité du contenu (CSP) en `<meta>` dans `index.html`, et en en-tête HTTP dans l'image nginx du front.
+- [x] Journaux Docker limités à 3 × 10 Mo par service.
+- [x] Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) et `npm audit` dans le workflow de vérification. **À faire sur GitHub** : *Settings → Code security* → activer les alertes Dependabot.
+- [x] Limites de requêtes comptées par compte connecté (et non par adresse IP, partagée par exemple sur le wifi d'un local), et propres à chaque route.
+- [ ] Faire une revue de sécurité indépendante du code avant l'ouverture (par une autre personne que celle qui l'a écrit).
 
-### A7. Contenu de départ — *Dev + Bureau*
-Sans contenu, l'Apothicairerie et le Mur des Échos sont vides le premier jour.
+### A7. Contenu de départ — ✅ écrit, *à valider par le Bureau*
+Le contenu est dans [`api/migrations/007_contenu_de_depart.sql`](../api/migrations/007_contenu_de_depart.sql), signé « L'équipe » : 6 remèdes par besoin et 10 questions pour les Échos.
+- [ ] **Relire ce contenu** : le ton, les suggestions (films, musiques), l'adéquation au public. Pour le modifier avant la mise en production, éditer directement ce fichier ; après, passer par une nouvelle migration ou masquer depuis l'espace de modération.
 - [ ] Valider la liste des thèmes de la Poste ([`referentials.js`](../frontend/assets/js/referentials.js) et `api/src/lib/domain.js`).
-- [ ] Écrire environ 10 questions de départ pour les Échos.
-- [ ] Écrire 5 à 10 remèdes par besoin (calme, énergie, tête trop pleine, évasion), signés « l'équipe ».
-- [ ] Les insérer avec une migration SQL dédiée.
 
 ---
 

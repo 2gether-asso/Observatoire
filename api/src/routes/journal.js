@@ -13,7 +13,9 @@ const WINDOW_DAYS = 30;   // fenêtre comparée en mode progression
 const SOUVENIR_SLACK = 3; // si aucune étoile le jour exact, on cherche à ± 3 jours
 
 export default async function journalRoutes(app, { config, db }) {
-  const guard = { onRequest: [app.authenticate, app.requireCharter] };
+  // Une fonction, pas un objet partagé : @fastify/rate-limit ajoute son contrôle au tableau onRequest
+  // de chaque route limitée, et un tableau partagé ferait hériter cette limite aux routes déclarées ensuite.
+  const guard = () => ({ onRequest: [app.authenticate, app.requireCharter] });
   const tz = config.timezone;
 
   const today = async () => (await db.query(`SELECT to_char((now() AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS d`, [tz])).rows[0].d;
@@ -32,7 +34,7 @@ export default async function journalRoutes(app, { config, db }) {
 
   // GET /api/journal?year=2026 — toutes les entrées de l'année, pour le tableau de couleurs.
   app.get('/api/journal', {
-    ...guard,
+    ...guard(),
     schema: { querystring: { type: 'object', properties: { year: { type: 'integer', minimum: 2000, maximum: 2100 } } } },
   }, async (req) => {
     const me = req.user.id;
@@ -60,7 +62,7 @@ export default async function journalRoutes(app, { config, db }) {
 
   // GET /api/journal/reminders — il y a 1 mois, 6 mois, 1 an : souvenir (l'étoile de ce jour-là)
   // et progression (le ciel des 30 jours d'alors comparé aux 30 derniers jours).
-  app.get('/api/journal/reminders', guard, async (req) => {
+  app.get('/api/journal/reminders', guard(), async (req) => {
     const me = req.user.id;
     const { rows: [u] } = await db.query('SELECT journal_reminders FROM users WHERE id = $1', [me]);
     const todayStr = await today();
@@ -92,7 +94,7 @@ export default async function journalRoutes(app, { config, db }) {
   // Une note par jour, que l'on peut modifier le jour même. Écrire une note vaut accord pour tenir le carnet.
   // Contenu privé : jamais transmis à l'équipe ; si des mots inquiètent, on propose seulement les ressources d'aide.
   app.post('/api/journal/entries', {
-    ...guard,
+    ...guard(),
     config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
     schema: { body: { type: 'object', required: ['mood'], additionalProperties: false, properties: {
       mood: { type: 'string', enum: MOODS },
@@ -125,7 +127,7 @@ export default async function journalRoutes(app, { config, db }) {
 
   // POST /api/journal/settings — activer / désactiver le carnet et les rappels.
   app.post('/api/journal/settings', {
-    ...guard,
+    ...guard(),
     schema: { body: { type: 'object', additionalProperties: false, properties: {
       enabled: { type: 'boolean' }, reminders: { type: 'boolean' },
     } } },
@@ -142,7 +144,7 @@ export default async function journalRoutes(app, { config, db }) {
   });
 
   app.delete('/api/journal/entries/:id', {
-    ...guard,
+    ...guard(),
     schema: { params: { type: 'object', properties: { id: { type: 'string', format: 'uuid' } } } },
   }, async (req) => {
     const res = await db.query('DELETE FROM mood_entries WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
@@ -152,7 +154,7 @@ export default async function journalRoutes(app, { config, db }) {
 
   // DELETE /api/journal — effacer tout son carnet (?recaps=true : aussi les récaps annuels archivés).
   app.delete('/api/journal', {
-    ...guard,
+    ...guard(),
     schema: { querystring: { type: 'object', properties: { recaps: { type: 'boolean' } } } },
   }, async (req) => {
     await db.query('DELETE FROM mood_entries WHERE user_id = $1', [req.user.id]);
@@ -164,7 +166,7 @@ export default async function journalRoutes(app, { config, db }) {
   // (à partir du 1er janvier suivant), et seulement à partir de RECAP_FIRST_YEAR.
   // L'archive est créée à la première consultation, puis conservée telle quelle, sans limite de durée,
   // tant que le compte existe ou jusqu'à ce que la personne l'efface.
-  app.get('/api/journal/recaps', guard, async (req) => {
+  app.get('/api/journal/recaps', guard(), async (req) => {
     const me = req.user.id;
     const currentYear = Number((await today()).slice(0, 4));
     const first = config.recapFirstYear;
@@ -213,15 +215,15 @@ export default async function journalRoutes(app, { config, db }) {
   });
 
   app.delete('/api/journal/recaps/:year', {
-    ...guard,
+    ...guard(),
     schema: { params: { type: 'object', properties: { year: { type: 'integer', minimum: 2000, maximum: 2100 } } } },
   }, async (req) => ({ ok: true, erased: await eraseRecaps(req.user.id, req.params.year) }));
 
-  app.delete('/api/journal/recaps', guard, async (req) => ({ ok: true, erased: await eraseRecaps(req.user.id) }));
+  app.delete('/api/journal/recaps', guard(), async (req) => ({ ok: true, erased: await eraseRecaps(req.user.id) }));
 
   // POST /api/journal/recaps/restore — la personne change d'avis : les récaps effacés pourront être recréés
   // à partir des entrées qui restent dans son carnet (à la prochaine consultation).
-  app.post('/api/journal/recaps/restore', guard, async (req) => {
+  app.post('/api/journal/recaps/restore', guard(), async (req) => {
     await db.query('DELETE FROM journal_recap_skips WHERE user_id = $1', [req.user.id]);
     return { ok: true };
   });

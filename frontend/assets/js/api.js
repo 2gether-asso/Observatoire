@@ -1,14 +1,15 @@
 // Client de l'API de L'Observatoire (OBS_CONFIG.API_BASE_URL).
 // Les vues n'appellent que cet objet : mêmes noms de méthodes que les routes du cahier des charges.
 //
-// Modules disponibles : authentification Discord, charte, profil, Ciel, signalements.
-// Les autres sont déclarés dans Api.available et affichent « bientôt » tant qu'ils ne sont pas livrés côté API.
+// Tous les modules sont livrés. Api.available permet encore d'en fermer un temporairement (page « bientôt »).
 window.Api = (() => {
   const C = window.OBS_CONFIG;
   const BASE = C.API_BASE_URL.replace(/\/$/, '');
   let session = null;      // { role_tier, charter_version }
   let loginState = 'idle'; // idle | missing_role | not_member | banned | error
   let remindersCache = null; // derniers rappels du Carnet (pour la lueur de la navigation)
+  let lettersAwaiting = 0;   // lettres arrivées et pas encore ouvertes (lueur de la Poste)
+  let transitMs = 2 * 3600e3; // durée de voyage d'une lettre, donnée par l'API (GET /api/me)
 
   class ApiError extends Error {
     constructor(status, code, message, extra = {}) { super(message); Object.assign(this, extra, { status, code }); }
@@ -68,11 +69,11 @@ window.Api = (() => {
     try {
       const me = await http('GET', '/api/me');
       session = { role_tier: me.role_tier, charter_version: me.charter_version };
+      if (Number.isFinite(me.settings?.transitMs)) transitMs = me.settings.transitMs;
     } catch { session = null; }
   }
 
-  const notYet = () => Promise.reject(new ApiError(501, 'not_implemented', 'Ce module ouvre bientôt.'));
-  const pending = (names) => Object.fromEntries(names.map((n) => [n, notYet]));
+  const id = (v) => encodeURIComponent(v);
 
   const auth = {
     session: () => ({ loggedIn: !!session, role_tier: session?.role_tier, charter_version: session?.charter_version ?? null }),
@@ -102,6 +103,7 @@ window.Api = (() => {
     logout() {
       session = null;
       remindersCache = null;
+      lettersAwaiting = 0;
       loginState = 'idle';
       http('POST', '/api/auth/logout').catch(() => {});
     },
@@ -113,12 +115,26 @@ window.Api = (() => {
     ready,
     auth,
 
-    // Modules livrés côté API. Passer à true au fur et à mesure (étapes 3 et 4 de la feuille de route).
-    available: { ciel: true, carnet: true, poste: false, echos: false, apothicaire: false, moderation: false },
+    // Modules ouverts. Passer un module à false affiche la page « bientôt » à la place (fermeture temporaire).
+    available: { ciel: true, carnet: true, poste: true, echos: true, apothicaire: true, moderation: true },
 
     sky: {
       get: () => http('GET', '/api/sky'),
       postStar: (body) => http('POST', '/api/sky/star', body),
+    },
+    // Apothicairerie : tirage parmi les remèdes approuvés (`exclude` = la carte affichée), dépôt « à relire ».
+    apothecary: {
+      draw: (need, exclude) => http('GET', `/api/apothecary/draw?${new URLSearchParams({ need, ...(exclude ? { exclude } : {}) })}`),
+      postRemedy: (body) => http('POST', '/api/apothecary/remedies', body),
+    },
+    // Modération (équipe) ; levée d'anonymat et suspensions réservées aux admins.
+    mod: {
+      queue: () => http('GET', '/api/mod/queue'),
+      decide: (type, id, decision) => http('POST', `/api/mod/items/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, { decision }),
+      resolveReport: (id, hide) => http('POST', `/api/mod/reports/${encodeURIComponent(id)}`, { hide: !!hide }),
+      reveal: (body) => http('POST', '/api/mod/reveal', body),
+      setBan: (userRef, banned, reason) => http('POST', `/api/mod/users/${encodeURIComponent(userRef)}/ban`, { banned, ...(reason ? { reason } : {}) }),
+      auditLog: () => http('GET', '/api/mod/audit'),
     },
     reports: {
       create: (body) => http('POST', '/api/reports', body),
@@ -128,6 +144,12 @@ window.Api = (() => {
       unblock: (id) => http('DELETE', `/api/me/blocks/${encodeURIComponent(id)}`),
       resetHidden: () => http('DELETE', '/api/me/hidden'),
       requestErasure: () => http('POST', '/api/me/erasure'),
+      // Export RGPD : le fichier JSON brut (dates ISO), à télécharger tel quel.
+      async exportData() {
+        const res = await fetch(`${BASE}/api/me/export`, { credentials: 'include' }).catch(() => null);
+        if (!res || !res.ok) throw new ApiError(res?.status || 0, 'export_failed', "L'export n'a pas pu être préparé. Réessaie dans un instant.");
+        return res.blob();
+      },
       async acceptCharter(version) {
         await http('POST', '/api/me/charter', { version });
         if (session) session.charter_version = version;
@@ -135,10 +157,40 @@ window.Api = (() => {
       },
     },
 
-    letters: pending(['themes', 'threads', 'thread', 'open', 'send', 'match', 'leave', 'close', 'block']),
-    echoes: pending(['questions', 'question', 'postQuestion', 'postAnswer', 'comfort']),
-    apothecary: pending(['draw', 'postRemedy']),
-    mod: pending(['queue', 'decide', 'resolveReport', 'reveal', 'setBan', 'auditLog']),
+    // Poste céleste.
+    letters: {
+      themes: () => http('GET', '/api/letters/themes'),
+      threads: () => http('GET', '/api/letters/threads'),
+      thread: (threadId) => http('GET', `/api/letters/threads/${id(threadId)}`),
+      async open(threadId, letterId) {
+        const r = await http('POST', `/api/letters/threads/${id(threadId)}/letters/${id(letterId)}/open`);
+        lettersAwaiting = Math.max(0, lettersAwaiting - 1);
+        return r;
+      },
+      send: (threadId, body) => http('POST', `/api/letters/threads/${id(threadId)}/letters`, { body }),
+      match: (theme) => http('POST', '/api/letters/match', { theme }),
+      leave: (threadId) => http('POST', `/api/letters/threads/${id(threadId)}/leave`),
+      close: (threadId, body) => http('POST', `/api/letters/threads/${id(threadId)}/close`, { body }),
+      block: (threadId) => http('POST', `/api/letters/threads/${id(threadId)}/block`),
+      async unread() {
+        lettersAwaiting = (await http('GET', '/api/letters/unread')).awaiting;
+        return lettersAwaiting;
+      },
+    },
+    // Mur des Échos.
+    echoes: {
+      questions: () => http('GET', '/api/echoes/questions'),
+      question: (qid) => http('GET', `/api/echoes/questions/${id(qid)}`),
+      postQuestion: (question) => http('POST', '/api/echoes/questions', { question }),
+      postAnswer: (qid, answer) => http('POST', `/api/echoes/questions/${id(qid)}/answers`, { answer }),
+      comfort: (answerId) => http('POST', `/api/echoes/answers/${id(answerId)}/comfort`),
+    },
+    // Outil RGPD (admins) : demandes d'effacement.
+    admin: {
+      erasures: () => http('GET', '/api/admin/erasures'),
+      cancelErasure: (userRef) => http('POST', `/api/admin/erasures/${id(userRef)}/cancel`),
+      erase: (userRef) => http('DELETE', `/api/admin/users/${id(userRef)}`),
+    },
 
     // Carnet du ciel (privé).
     journal: {
@@ -165,8 +217,8 @@ window.Api = (() => {
     notifications: () => {
       const r = remindersCache;
       const souvenir = !!r && r.reminders.some((x) => x.souvenir?.exact) && localStorage.getItem('obs-carnet-seen') !== r.today;
-      return { carnet: souvenir };
+      return { carnet: souvenir, poste: lettersAwaiting > 0 };
     },
-    settings: () => ({ transitMs: 2 * 3600e3 }),
+    settings: () => ({ transitMs }),
   };
 })();

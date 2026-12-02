@@ -2,10 +2,12 @@
 import { ApiError, HELP, MOODS, astre, isSensitive, weatherOf } from '../lib/domain.js';
 
 export default async function skyRoutes(app, { config, db, webhook }) {
-  const guard = { onRequest: [app.authenticate, app.requireCharter] };
+  // Une fonction, pas un objet partagé : @fastify/rate-limit ajoute son contrôle au tableau onRequest
+  // de chaque route limitée, et un tableau partagé ferait hériter cette limite aux routes déclarées ensuite.
+  const guard = () => ({ onRequest: [app.authenticate, app.requireCharter] });
 
   // GET /api/sky — étoiles actives visibles pour moi (hors masquées et blocages dans les deux sens) + météo.
-  app.get('/api/sky', guard, async (req) => {
+  app.get('/api/sky', guard(), async (req) => {
     const me = req.user.id;
     const [stars, moods, mine, members, journal] = await Promise.all([
       db.query(
@@ -37,7 +39,7 @@ export default async function skyRoutes(app, { config, db, webhook }) {
 
   // POST /api/sky/star — une étoile active par personne, 24 h de vie, filtre de détresse avant insertion.
   app.post('/api/sky/star', {
-    ...guard,
+    ...guard(),
     config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
     schema: {
       body: {

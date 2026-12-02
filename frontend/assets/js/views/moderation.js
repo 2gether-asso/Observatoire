@@ -13,9 +13,11 @@ window.ModerationView = {
   typeLabel: { star: 'Étoile', letter: 'Lettre', question: 'Question', answer: 'Écho', remedy: 'Remède' },
 
   async load() {
-    const [{ items, reports }, log] = await Promise.all([Api.mod.queue(), Api.mod.auditLog()]);
-    const { esc, icon, ago } = UI;
     const isAdmin = Api.auth.session().role_tier === 'admin';
+    const [{ items, reports }, log, erasures] = await Promise.all([
+      Api.mod.queue(), Api.mod.auditLog(), isAdmin ? Api.admin.erasures() : Promise.resolve([]),
+    ]);
+    const { esc, icon, ago, dateLong } = UI;
     const statusPill = (s) => (s === 'flagged' ? '<span class="pill pill-lav">Quarantaine · filtre sensible</span>' : s === 'pending' ? '<span class="pill pill-calm">À relire</span>' : `<span class="pill">${esc(s)}</span>`);
     const revealBtn = (type, id) => (isAdmin
       ? `<button class="btn btn-sm btn-reveal" data-reveal-type="${type}" data-reveal-id="${id}">${icon('eye')} Lever l'anonymat</button>`
@@ -25,6 +27,7 @@ window.ModerationView = {
       ['items', 'Contenus à traiter', items.length],
       ['reports', 'Signalements', reports.length],
       ['audit', 'Journal', log.length],
+      ...(isAdmin ? [['erasures', 'Effacements RGPD', erasures.length]] : []),
     ];
 
     let body;
@@ -51,16 +54,31 @@ window.ModerationView = {
             ${revealBtn(r.target_type, r.target_id)}
           </div>
         </article>`).join('') : UI.empty('Aucun signalement en attente.');
+    } else if (this.tab === 'erasures' && isAdmin) {
+      body = erasures.length ? erasures.map((r) => {
+        const days = Math.ceil((r.deadline_at - Date.now()) / 86400e3);
+        return `
+        <article class="mod-card glass">
+          <header><strong>@${esc(r.discord_username)}</strong>
+            <span class="pill ${days <= 7 ? 'pill-lav' : 'pill-calm'}">${days > 0 ? `${days} j restants` : 'Délai dépassé'}</span>
+            <span class="muted small">demandé le ${dateLong(r.erasure_requested_at)} · à traiter avant le ${dateLong(r.deadline_at)}</span></header>
+          <p class="muted small">L'effacement supprime définitivement le compte et tous ses contenus (étoiles, carnet, lettres, échos, remèdes). Il est inscrit au journal.</p>
+          <div class="row-actions">
+            <button class="btn btn-sm btn-reveal" data-erase="${esc(r.user_ref)}" data-name="${esc(r.discord_username)}">Effacer le compte</button>
+            <button class="btn btn-sm btn-ghost" data-cancel-erasure="${esc(r.user_ref)}">La personne a annulé sa demande</button>
+          </div>
+        </article>`;
+      }).join('') : UI.empty('Aucune demande d\'effacement en attente.');
     } else {
-      const actionLabel = { reveal: 'a levé l\'anonymat de', ban: 'a suspendu l\'accès de', unban: 'a rétabli l\'accès de' };
+      const actionLabel = { reveal: 'a levé l\'anonymat de', ban: 'a suspendu l\'accès de', unban: 'a rétabli l\'accès de', erase: 'a effacé le compte de' };
       body = log.length ? `<ul class="audit-list">${log.map((a) => `
         <li class="audit-row glass">
           <span class="audit-icon ${a.action}">${icon(a.action === 'reveal' ? 'eye' : 'shield')}</span>
           <div>
             <p><strong>${esc(a.actor)}</strong> ${actionLabel[a.action]} <strong>${esc(a.discord_username)}</strong>${a.target_label ? ` <span class="muted">(à propos d'${a.target_label})</span>` : ''}</p>
-            <p class="muted small">Motif : « ${esc(a.reason)} » · ${ago(a.at)}</p>
+            <p class="muted small">Motif : « ${esc(a.reason)} » · ${ago(a.created_at)}</p>
           </div>
-        </li>`).join('')}</ul>` : UI.empty('Aucune levée d\'anonymat pour l\'instant.');
+        </li>`).join('')}</ul>` : UI.empty('Le journal est vide pour l\'instant.');
     }
 
     this.host.innerHTML = `
@@ -78,7 +96,12 @@ window.ModerationView = {
       <section class="stack">${body}</section>`;
   },
 
-  async onClick(e) {
+  // Toute erreur de l'API (droits, limite de requêtes, contenu déjà traité…) s'affiche en message, jamais en exception.
+  onClick(e) {
+    this.handleClick(e).catch((err) => { UI.toast(err.message); this.load().catch(() => {}); });
+  },
+
+  async handleClick(e) {
     const tab = e.target.closest('[data-tab]');
     if (tab) { this.tab = tab.dataset.tab; return this.load(); }
     const rv = e.target.closest('[data-reveal-type]');
@@ -87,6 +110,22 @@ window.ModerationView = {
     if (d) {
       await Api.mod.decide(d.dataset.type, d.dataset.id, d.dataset.decide);
       UI.toast(d.dataset.decide === 'approve' ? 'Contenu approuvé.' : 'Contenu masqué.');
+      return this.load();
+    }
+    const er = e.target.closest('[data-erase]');
+    if (er) {
+      const ok = await UI.confirm({
+        title: 'Effacer ce compte ?',
+        text: `Le compte de @${UI.esc(er.dataset.name)} et tous ses contenus seront supprimés définitivement. Cette action ne peut pas être annulée.`,
+        confirmLabel: 'Effacer définitivement',
+      });
+      if (!ok) return;
+      try { await Api.admin.erase(er.dataset.erase); UI.toast('Compte effacé. L\'action est inscrite au journal.'); } catch (err) { UI.toast(err.message); }
+      return this.load();
+    }
+    const ce = e.target.closest('[data-cancel-erasure]');
+    if (ce) {
+      try { await Api.admin.cancelErasure(ce.dataset.cancelErasure); UI.toast('Demande annulée.'); } catch (err) { UI.toast(err.message); }
       return this.load();
     }
     const r = e.target.closest('[data-resolve]');

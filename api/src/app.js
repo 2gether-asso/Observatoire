@@ -11,6 +11,10 @@ import meRoutes from './routes/me.js';
 import skyRoutes from './routes/sky.js';
 import reportRoutes from './routes/reports.js';
 import journalRoutes from './routes/journal.js';
+import apothecaryRoutes from './routes/apothecary.js';
+import moderationRoutes from './routes/moderation.js';
+import letterRoutes from './routes/letters.js';
+import echoRoutes from './routes/echoes.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -21,7 +25,19 @@ export async function buildApp({ config, db, discord, webhook, logger = true }) 
   await app.register(cors, { origin: config.corsOrigins, credentials: true, methods: ['GET', 'POST', 'DELETE'] });
   await app.register(cookie);
   await app.register(jwt, { secret: config.jwtSecret, cookie: { cookieName: config.cookieName, signed: false } });
-  await app.register(rateLimit, { max: 120, timeWindow: '1 minute' });
+  // Limite comptée par compte quand la session est valide (plusieurs membres peuvent partager une même IP :
+  // wifi d'un local, d'un établissement…), sinon par adresse IP.
+  await app.register(rateLimit, {
+    max: 120,
+    timeWindow: '1 minute',
+    keyGenerator: (req) => {
+      const token = req.cookies?.[config.cookieName];
+      if (token) {
+        try { return `u:${app.jwt.verify(token).sub}`; } catch { /* jeton invalide : limite par IP */ }
+      }
+      return req.ip;
+    },
+  });
 
   // Protection CSRF : une requête qui modifie des données doit venir du front autorisé.
   // (Le cookie est SameSite=Lax ; cette vérification couvre aussi les autres sous-domaines du même site.)
@@ -97,5 +113,9 @@ export async function buildApp({ config, db, discord, webhook, logger = true }) 
   await app.register(skyRoutes, deps);
   await app.register(reportRoutes, deps);
   await app.register(journalRoutes, deps);
+  await app.register(apothecaryRoutes, deps);
+  await app.register(moderationRoutes, deps);
+  await app.register(letterRoutes, deps);
+  await app.register(echoRoutes, deps);
   return app;
 }

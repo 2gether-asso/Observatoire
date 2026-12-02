@@ -55,8 +55,9 @@ window.ProfileView = {
 
         <section class="panel glass">
           <h2 class="panel-title">Tes données</h2>
-          <p class="muted small">Tes échanges transitent de façon chiffrée (HTTPS). Tu peux demander l'effacement de ton compte et de tes contenus à tout moment.</p>
+          <p class="muted small">Tes échanges transitent de façon chiffrée (HTTPS). Tu peux télécharger toutes tes données, ou demander l'effacement de ton compte et de tes contenus, à tout moment.</p>
           <a class="btn btn-sm btn-ghost" href="#/charte">${icon('shield')} Lire la charte et la politique de données</a>
+          <button class="btn btn-sm btn-ghost" data-action="export">Télécharger mes données (JSON)</button>
           ${me.erasure_requested_at
             ? `<p class="pill pill-calm">Demande d'effacement envoyée le ${dateLong(me.erasure_requested_at)}</p>`
             : '<button class="btn btn-sm btn-ghost" data-action="erase">Demander l\'effacement de mes données</button>'}
@@ -75,6 +76,19 @@ window.ProfileView = {
       case 'retry': return this.load();
       case 'reset-hidden': await Api.me.resetHidden(); UI.toast('Tous les contenus sont de nouveau visibles.'); return this.load();
       case 'logout': Api.auth.logout(); return App.route();
+      case 'export': {
+        a.disabled = true;
+        try {
+          const blob = await Api.me.exportData();
+          const url = URL.createObjectURL(blob);
+          const link = Object.assign(document.createElement('a'), { href: url, download: 'observatoire-mes-donnees.json' });
+          document.body.appendChild(link); link.click(); link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10e3);
+          UI.toast('Tes données sont téléchargées.');
+        } catch (err) { UI.toast(err.message); }
+        a.disabled = false;
+        return;
+      }
       case 'erase': {
         const ok = await UI.confirm({
           title: 'Effacer mes données',

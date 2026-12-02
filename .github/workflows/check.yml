@@ -37,6 +37,8 @@ jobs:
       - name: Syntaxe
         run: find src test -name '*.js' -print0 | xargs -0 -n1 node --check
       - run: npm test
+      - name: Dépendances sans faille connue (production, gravité haute ou critique)
+        run: npm audit --omit=dev --audit-level=high
 
   frontend:
     name: Front-end (syntaxe)

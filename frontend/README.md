@@ -17,18 +17,19 @@ En local, si l'API a `DEV_LOGIN=true`, le bouton de connexion crée une session 
 |---|---|
 | `assets/js/config.js` | URL de l'API, identifiant public de l'application Discord |
 | `assets/js/referentials.js` | Humeurs, thèmes, besoins, catégories, lignes d'aide (alignés avec l'API) |
-| `assets/js/api.js` | Client de l'API ; `Api.available` liste les modules ouverts |
+| `assets/js/api.js` | Client de l'API ; `Api.available` permet de fermer temporairement un module |
 | `assets/js/ui.js` | Modales, toasts, comptes à rebours, signalement, ressources d'aide, micro-animations |
 | `assets/js/ambient.js` | Ciel de fond : 4 paliers selon le taux d'étoiles allumées par rapport au nombre de membres |
-| `assets/js/views/*.js` | Une vue par écran ; `soon.js` s'affiche pour un module pas encore ouvert |
+| `assets/js/views/*.js` | Une vue par écran ; `soon.js` s'affiche pour un module fermé |
 | `assets/js/app.js` | Routeur (`#/ciel`, `#/carnet`, `#/poste`, `#/echos`, `#/apothicaire`, `#/profil`, `#/moderation`, `#/charte`) |
 
-## Ouvrir un nouveau module
+## Fermer temporairement un module
 
-Les vues de la Poste, des Échos, de l'Apothicairerie et de la modération sont déjà écrites. Quand les routes correspondantes existent côté API :
+Tous les modules sont branchés sur l'API. Pour en fermer un (incident, maintenance), passer sa valeur à `false` dans `Api.available` ([`assets/js/api.js`](assets/js/api.js)) : la page « bientôt » s'affiche à la place.
 
-1. remplacer `pending([...])` par les appels `http(...)` dans `assets/js/api.js` ;
-2. passer le module à `true` dans `Api.available`.
+## Sécurité
+
+`index.html` déclare une politique de sécurité du contenu (CSP) : scripts, polices et images uniquement depuis le site, appels réseau uniquement vers l'API. Si l'adresse de l'API change, il faut la mettre à jour à trois endroits : `config.js`, la balise `<meta>` d'`index.html` et `nginx.conf`.
 
 ## Un ciel qui s'anime avec sa fréquentation
 

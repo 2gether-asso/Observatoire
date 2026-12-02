@@ -3,10 +3,12 @@
 const LABELS = {
   flagged: '🌧️ Contenu mis en quarantaine (filtre sensible)',
   report: '🚩 Nouveau signalement',
+  review: '📝 Nouveau contenu à relire',
   reveal: '👁️ Levée d\'anonymat',
   ban: '⛔ Suspension d\'accès',
   unban: '✅ Accès rétabli',
   erasure: '🗑️ Demande d\'effacement RGPD',
+  erased: '🗑️ Compte effacé (demande RGPD traitée)',
 };
 
 export function createWebhook(url, fetchImpl = globalThis.fetch, log = console) {

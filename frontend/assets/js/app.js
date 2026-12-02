@@ -105,6 +105,7 @@ window.App = (() => {
     try {
       await view.mount(host, ...(view === SoonView ? [match.r.module] : match.m.slice(1)));
       if (!Api.journal.cachedReminders()) Api.journal.reminders().then(updateGlows).catch(() => {});
+      if (Api.available.poste) Api.letters.unread().then(updateGlows).catch(() => {});
       if (!tintFetched && match.r.nav !== 'ciel') { tintFetched = true; Api.sky.get().then((d) => { setTint(d.weather.dominant); Ambient.setSky(d.weather.total, d.members_total); }).catch(() => {}); }
     } catch (err) {
       if (err.status === 401) { Api.auth.logout(); return route(); }
@@ -129,6 +130,10 @@ window.App = (() => {
     }
   };
   setInterval(() => { if (Api.auth.session().loggedIn) updateGlows(); }, 15e3);
+  // Une lettre peut arriver pendant qu'on est sur une autre page : on vérifie la Poste toutes les 2 minutes.
+  setInterval(() => {
+    if (Api.auth.session().loggedIn && Api.available.poste && !document.hidden) Api.letters.unread().then(updateGlows).catch(() => {});
+  }, 120e3);
 
   addEventListener('hashchange', route);
   addEventListener('DOMContentLoaded', async () => {

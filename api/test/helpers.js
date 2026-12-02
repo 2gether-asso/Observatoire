@@ -6,11 +6,14 @@ import { migrate } from '../src/migrate.js';
 import { createDiscord } from '../src/lib/discord.js';
 import { createWebhook } from '../src/lib/webhook.js';
 
-export async function createTestDb() {
+export async function createTestDb({ seed = false } = {}) {
   const pg = new PGlite();
   const wrap = (c) => ({ query: (t, p) => c.query(t, p), exec: (t) => c.exec(t) });
   const db = { ...wrap(pg), tx: (fn) => pg.transaction((t) => fn(wrap(t))), close: () => pg.close() };
   await migrate(db, { info() {} });
+  // Le contenu de départ (migration 007) est retiré pour que chaque test parte d'une base vide ;
+  // seed: true le garde (test du contenu de départ).
+  if (!seed) await db.query(`DELETE FROM users WHERE discord_id = 'system:equipe'`);
   return db;
 }
 
@@ -51,9 +54,9 @@ export function fakeDiscord(config, members = {}) {
 
 export const member = (id, username, roles) => ({ user: { id, username }, roles });
 
-export async function setup({ members = {}, config: cfg = {} } = {}) {
+export async function setup({ members = {}, config: cfg = {}, seed = false } = {}) {
   const config = testConfig(cfg);
-  const db = await createTestDb();
+  const db = await createTestDb({ seed });
   const discord = fakeDiscord(config, members);
   const webhook = createWebhook('', undefined, { warn() {} });
   const app = await buildApp({ config, db, discord, webhook, logger: false });

@@ -100,3 +100,21 @@ test('route de connexion de développement absente quand DEV_LOGIN est désactiv
     assert.equal(cookieOf(res), null);
   } finally { await close(); }
 });
+
+test('limite de requêtes : comptée par compte connecté, pas par IP partagée', async () => {
+  const { app, close } = await setup();
+  try {
+    const alice = await login(app, 'alice');
+    const bob = await login(app, 'bob');
+    // 2 × 70 requêtes depuis la même IP : au-delà de 120 pour l'IP, mais sous la limite pour chaque compte.
+    for (let i = 0; i < 70; i++) {
+      for (const cookie of [alice, bob]) {
+        const r = await app.inject({ url: '/api/me', headers: { cookie } });
+        assert.equal(r.statusCode, 200);
+      }
+    }
+    let last;
+    for (let i = 0; i < 60; i++) last = await app.inject({ url: '/api/me', headers: { cookie: alice } });
+    assert.equal(last.statusCode, 429);
+  } finally { await close(); }
+});

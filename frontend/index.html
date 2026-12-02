@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0F172A">
   <meta name="color-scheme" content="dark">
+  <!-- Politique de sécurité du contenu (GitHub Pages ne permet pas de l'envoyer en en-tête HTTP).
+       Scripts, polices et images : uniquement ce site. Appels réseau : uniquement l'API (et l'API locale en développement).
+       'unsafe-inline' pour les styles seulement : les vues posent des variables CSS dans des attributs style (couleurs d'humeur). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://observatoire-api.2gether-asso.fr http://localhost:3000 http://127.0.0.1:3000; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>L'Observatoire</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>

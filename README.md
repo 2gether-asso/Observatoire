@@ -18,8 +18,14 @@ Plateforme web asynchrone, poétique et anonyme réservée aux membres vérifié
 | 1. Socle Docker + Auth Discord (OAuth2, contrôle des rôles à chaque connexion, schéma SQL complet) | ✅ |
 | 2. Observatoire & Météo (endpoints du Ciel branchés sur le front) | ✅ |
 | 3. Carnet du ciel (remplace les Capsules) : historique privé des étoiles, année en couleurs, rappels souvenir / progression | ✅ |
-| 3 bis. Apothicairerie | à faire |
-| 4. Poste céleste, Échos, modération (dont levée d'anonymat journalisée) | à faire (signalements déjà faits) |
+| 3 bis. Apothicairerie : dépôt « à relire », tirage au hasard hors ses remèdes, masqués et blocages | ✅ |
+| 4. Poste céleste : appariement par thème, lettres en transit, clôture douce, blocage | ✅ |
+| 4. Mur des Échos : questions relues, réponses anonymes, « Ce mot m'a touché » | ✅ |
+| 4. Modération : file de relecture, signalements, levée d'anonymat et suspensions journalisées | ✅ |
+| 4. Outil RGPD : export des données en libre-service, effacements traités par les admins | ✅ |
+| Contenu de départ (24 remèdes, 10 questions), CSP, Dependabot, `npm audit` | ✅ (contenu à faire valider par le bureau) |
+
+Le développement est terminé : la suite (serveur, Discord, équipe, bêta) est décrite dans [`docs/MISE-EN-LIGNE.md`](docs/MISE-EN-LIGNE.md).
 
 ## Lancer en local
 
@@ -35,7 +41,7 @@ npx serve frontend -l 8080     # front sur http://localhost:8080
 ```
 
 Ouvrir `http://localhost:8080` : avec `DEV_LOGIN=true`, le bouton de connexion crée une session de développement sans Discord (`?role=member|moderator|admin`).
-Les modules pas encore livrés par l'API affichent une page « bientôt ».
+Pour fermer temporairement un module, passer sa valeur à `false` dans `Api.available` ([`frontend/assets/js/api.js`](frontend/assets/js/api.js)) : il affiche alors une page « bientôt ».
 
 **Tests de l'API** (PostgreSQL réel en mémoire via PGlite, rien à installer) :
 

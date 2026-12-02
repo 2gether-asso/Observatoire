@@ -2,13 +2,24 @@
 import { randomInt } from 'node:crypto';
 
 export const MOODS = ['soleil', 'brume', 'pluie', 'vent', 'nuit'];
+// Thèmes de la Poste céleste (miroir de REF.THEMES côté front).
+export const THEMES = [
+  { id: 'pluie', label: "Ce qui m'apaise quand il pleut", hint: 'Pour les jours gris' },
+  { id: 'monde', label: "Un monde ou un jeu qui m'inspire", hint: 'Livres, jeux, films, univers' },
+  { id: 'rien', label: 'Discuter doucement de rien', hint: 'Sans enjeu, juste écrire' },
+  { id: 'semaine', label: 'Les petites choses de la semaine', hint: 'Ce qui a compté, même un peu' },
+  { id: 'musique', label: 'Une musique qui me suit', hint: 'Celle qui revient toujours' },
+];
+export const themeLabel = (id) => THEMES.find((t) => t.id === id)?.label || id;
+export const NEEDS = ['calme', 'energie', 'tete', 'evasion'];
+export const CATEGORIES = ['musique', 'film', 'recette', 'exercice', 'pensee'];
 export const TARGET_TYPES = ['star', 'letter', 'question', 'answer', 'remedy'];
 export const TARGET_TABLES = {
-  star: { table: 'sky_stars', author: 'user_id', text: 'thought' },
-  letter: { table: 'letters', author: 'sender_id', text: 'body' },
-  question: { table: 'echo_questions', author: 'user_id', text: 'question' },
-  answer: { table: 'echo_answers', author: 'user_id', text: 'answer' },
-  remedy: { table: 'apothecary_remedies', author: 'user_id', text: "title || ' — ' || body" },
+  star: { table: 'sky_stars', author: 'user_id', text: 'thought', created: 'created_at', label: 'une étoile' },
+  letter: { table: 'letters', author: 'sender_id', text: 'body', created: 'sent_at', label: 'une lettre' },
+  question: { table: 'echo_questions', author: 'user_id', text: 'question', created: 'created_at', label: 'une question' },
+  answer: { table: 'echo_answers', author: 'user_id', text: 'answer', created: 'created_at', label: 'un écho' },
+  remedy: { table: 'apothecary_remedies', author: 'user_id', text: "title || ' — ' || body", created: 'created_at', label: 'un remède' },
 };
 
 // ——— Pseudonymes éphémères ———
