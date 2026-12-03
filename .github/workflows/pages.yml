@@ -25,7 +25,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/configure-pages@v5
       - name: Cache-busting (version du commit sur les JS/CSS)
         # GitHub Pages sert tout avec max-age=600 : sans cela, un navigateur peut
