@@ -59,17 +59,17 @@ jobs:
       - name: docker-compose.yml valide
         run: cp .env.example .env && POSTGRES_PASSWORD=ci BACKUP_PASSPHRASE=ci docker compose --profile prod config -q
       - name: Build API
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: api
           cache-from: type=gha,scope=api
       - name: Build sauvegarde
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ops/backup
           cache-from: type=gha,scope=backup
       - name: Build front-end
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: frontend
           load: true
